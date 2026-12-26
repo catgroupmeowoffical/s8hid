@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# s8hid customize v4.3 (CGM) — KernelSU/Magisk installer hook
+# s8hid customize v4.3 (CGM) — KernelSU installer hook
 D="${MODPATH:-${MODDIR:-/data/adb/modules/s8hid}}"
 
 ui_print "- S8 HID Keyboard v4.3 (CGM)"

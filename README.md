@@ -6,7 +6,7 @@
 ![Platform](https://img.shields.io/badge/device-Samsung%20Galaxy%20S8%20(dreamlte)-orange?style=for-the-badge)
 ![KernelSU](https://img.shields.io/badge/KernelSU-module-green?style=for-the-badge)
 
-**Own KernelSU/Magisk module turning a Samsung Galaxy S8 into a USB HID Keyboard (`/dev/hidg0`) + Mouse (`/dev/hidg1`) with auto-recovery, NetHunter chroot bridge, and WebUI.**
+**Own KernelSU module turning a Samsung Galaxy S8 into a USB HID Keyboard (`/dev/hidg0`) + Mouse (`/dev/hidg1`) with auto-recovery, NetHunter chroot bridge, and WebUI.**
 
 </div>
 
@@ -31,7 +31,7 @@
 
 - **Device:** Samsung Galaxy S8 (`SM-G950F` / `dreamlte`, Exynos 8895)
 - **Kernel:** [`catgroupmeowoffical/kernel`](https://github.com/catgroupmeowoffical/kernel) `4.4.302-catgroupmeow-v3.7.12` or newer (with `CONFIG_USB_CONFIGFS=y`, `CONFIG_USB_CONFIGFS_F_HID=y`, and hardened `f_hid` patches)
-- **Root:** KernelSU / BakaSU (or Magisk)
+- **Root:** KernelSU / BakaSU
 
 ---
 
