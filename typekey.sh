@@ -1,6 +1,6 @@
 #!/system/bin/sh
-# s8hid typekey v4.0 (CGM) — CLI утилита для /dev/hidg0
-# Использование:
+# s8hid typekey v4.0 (CGM) — CLI utility for /dev/hidg0
+# Usage:
 #   ./typekey.sh <m> <k>
 #   ./typekey.sh text <ASCII>
 #   ./typekey.sh status
@@ -117,7 +117,7 @@ send_text() {
   S="$1"
   [ -n "$S" ] || { echo "OK (empty)"; exit 0; }
 
-  # Быстрая проверка, что хост отвечает, чтобы не висеть на длинной строке
+  # Quick host-response check so we do not hang on a long line
   timeout 1 sh -c 'printf "\000\000\000\000\000\000\000\000" > /dev/hidg0' 2>/dev/null || {
     echo "ERR: host not reading" >&2
     exit 4

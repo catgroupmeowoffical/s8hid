@@ -1,12 +1,12 @@
 #!/system/bin/sh
-# s8hid mouse v4.3 (CGM) — управление мышью ПК с телефона через /dev/hidg1
-# Использование:
-#   mouse.sh move <dx> <dy>     — сдвинуть курсор (отрицательные = влево/вверх)
-#   mouse.sh click [l|r|m]      — клик (левый по умолчанию)
-#   mouse.sh dclick             — двойной клик
-#   mouse.sh wheel <n>          — прокрутка (положит. = вверх)
-#   mouse.sh rclick             — правый клик (алиас)
-# Репорт 4 байта: [кнопки][x][y][колесо], значения со знаком (-128..127)
+# s8hid mouse v4.3 (CGM) — control the PC mouse from the phone via /dev/hidg1
+# Usage:
+#   mouse.sh move <dx> <dy>     — move the cursor (negative = left/up)
+#   mouse.sh click [l|r|m]      — click (left by default)
+#   mouse.sh dclick             — double click
+#   mouse.sh wheel <n>          — scroll (positive = up)
+#   mouse.sh rclick             — right click (alias)
+# 4-byte report: [buttons][x][y][wheel], signed values (-128..127)
 NODE=/dev/hidg1
 oct() { printf '%03o' $(( (v + 256) % 256 )) 2>/dev/null; }
 
@@ -16,8 +16,8 @@ move() {
   dx=$1; dy=$2
   [ -n "$dx" ] || dx=0
   [ -n "$dy" ] || dy=0
-  [ -c "$NODE" ] || { echo "нет $NODE — запусти ФИКС в модуле"; exit 1; }
-  # большие сдвиги бьём на шаги по 120
+  [ -c "$NODE" ] || { echo "$NODE missing — run FIX in the module"; exit 1; }
+  # split large deltas into steps of 120
   while [ "$dx" != 0 ] || [ "$dy" != 0 ]; do
     sx=$dx; sy=$dy
     [ "$sx" -gt 120 ] 2>/dev/null && sx=120
@@ -25,7 +25,7 @@ move() {
     [ "$sy" -gt 120 ] 2>/dev/null && sy=120
     [ "$sy" -lt -120 ] 2>/dev/null && sy=-120
     ox=$(v=$sx; oct); oy=$(v=$sy; oct)
-    send "\\000\\$ox\\$oy\\000" || { echo "хост не читает мышь (rc=$?) — кабель в ПК?"; exit 2; }
+    send "\\000\\$ox\\$oy\\000" || { echo "host not reading the mouse (rc=$?) — is the cable plugged into the PC?"; exit 2; }
     dx=$((dx - sx)); dy=$((dy - sy))
     [ "$dx" != 0 ] || [ "$dy" != 0 ] && sleep 0.02
   done
@@ -35,7 +35,7 @@ move() {
 
 button() {
   b=$1
-  send "\\$b\\000\\000\\000" || { echo "хост не читает (rc=$?)"; exit 2; }
+  send "\\$b\\000\\000\\000" || { echo "host not reading (rc=$?)"; exit 2; }
   sleep 0.05
   send "\\000\\000\\000\\000"
 }
@@ -43,7 +43,7 @@ button() {
 case "$1" in
   move)
     move "$2" "$3"
-    echo "мышь: сдвиг ($2,$3) отправлен"
+    echo "mouse: move ($2,$3) sent"
     ;;
   click)
     case "$2" in
@@ -52,12 +52,12 @@ case "$1" in
       *) B=\001 ;;
     esac
     button "$B"
-    echo "мышь: клик отправлен"
+    echo "mouse: click sent"
     ;;
-  rclick) button "\\002"; echo "мышь: правый клик" ;;
+  rclick) button "\\002"; echo "mouse: right click" ;;
   dclick)
     button "\\001"; sleep 0.08; button "\\001"
-    echo "мышь: двойной клик"
+    echo "mouse: double click"
     ;;
   wheel)
     w=$2
@@ -66,13 +66,13 @@ case "$1" in
     [ "$w" -lt -127 ] 2>/dev/null && w=-127
     ow=$(v=$w; oct)
     send "\\000\\000\\000\\$ow" && sleep 0.05 && send "\\000\\000\\000\\000"
-    echo "мышь: колесо $w"
+    echo "mouse: wheel $w"
     ;;
   *)
-    echo "Использование:"
-    echo "  mouse.sh move <dx> <dy>   — сдвиг курсора"
-    echo "  mouse.sh click [l|r|m]    — клик"
-    echo "  mouse.sh dclick           — двойной клик"
-    echo "  mouse.sh wheel <n>        — прокрутка (+вверх/-вниз)"
+    echo "Usage:"
+    echo "  mouse.sh move <dx> <dy>   — move the cursor"
+    echo "  mouse.sh click [l|r|m]    — click"
+    echo "  mouse.sh dclick           — double click"
+    echo "  mouse.sh wheel <n>        — scroll (+up/-down)"
     ;;
 esac

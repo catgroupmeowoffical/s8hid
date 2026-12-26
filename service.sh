@@ -1,8 +1,8 @@
 #!/system/bin/sh
-# s8hid service v4.3 (CGM) — клавиатура hid.0 + МЫШЬ hid.1 + авто-восстановление
-# v4.3: 1) ensure_hid_configfs создаёт ОБЕ функции (hid.0 клавиатура, hid.1 мышь)
-#       2) ensure_nethunter обслуживает hidg0 и hidg1 в чруте
-#       3) авто-rebind по пробу хоста (пробы нулями, безвредно)
+# s8hid service v4.3 (CGM) — keyboard hid.0 + MOUSE hid.1 + auto-recovery
+# v4.3: 1) ensure_hid_configfs creates BOTH functions (hid.0 keyboard, hid.1 mouse)
+#       2) ensure_nethunter serves hidg0 and hidg1 in the chroot
+#       3) auto-rebind driven by host probes (zero probes, harmless)
 MODDIR=${0%/*}
 [ "$MODDIR" = "$0" ] && MODDIR=.
 
@@ -21,11 +21,11 @@ trim_log() {
 trim_log
 echo "$(date) s8hid v4.3 service start (pid=$$)" >> "$LOG"
 
-# Безопасный single-instance guard
+# Safe single-instance guard
 OLD=$(cat "$LOCK/pid" 2>/dev/null)
 if [ -n "$OLD" ] && [ "$OLD" != "$$" ] && kill -0 "$OLD" 2>/dev/null; then
   if grep -qa "s8hid" "/proc/$OLD/cmdline" 2>/dev/null || grep -qa "service.sh" "/proc/$OLD/cmdline" 2>/dev/null; then
-    echo "$(date) уже работает pid=$OLD, выхожу" >> "$LOG"
+    echo "$(date) already running pid=$OLD, exiting" >> "$LOG"
     exit 0
   fi
 fi
@@ -40,7 +40,7 @@ ensure_hid_configfs() {
   C=/config/usb_gadget/g1
   [ -d "$C/functions" ] || return 1
   mkdir -p "$C/configs/b.1" 2>/dev/null
-  # клавиатура hid.0
+  # keyboard hid.0
   if [ ! -L "$C/configs/b.1/hid.0" ] || [ ! -d "$C/functions/hid.0" ]; then
     mkdir -p "$C/functions/hid.0" 2>/dev/null
     printf "$KBD_DESC" > "$C/functions/hid.0/report_desc" 2>/dev/null
@@ -48,9 +48,9 @@ ensure_hid_configfs() {
     echo 1 > "$C/functions/hid.0/protocol" 2>/dev/null
     echo 1 > "$C/functions/hid.0/subclass" 2>/dev/null
     [ -L "$C/configs/b.1/hid.0" ] || ln -s "$C/functions/hid.0" "$C/configs/b.1/hid.0" 2>/dev/null
-    echo "$(date) configfs hid.0 (клавиатура) restored" >> "$LOG"
+    echo "$(date) configfs hid.0 (keyboard) restored" >> "$LOG"
   fi
-  # мышь hid.1 (v4.3)
+  # mouse hid.1 (v4.3)
   if [ ! -L "$C/configs/b.1/hid.1" ] || [ ! -d "$C/functions/hid.1" ]; then
     mkdir -p "$C/functions/hid.1" 2>/dev/null
     printf "$MOUSE_DESC" > "$C/functions/hid.1/report_desc" 2>/dev/null
@@ -58,7 +58,7 @@ ensure_hid_configfs() {
     echo 0 > "$C/functions/hid.1/protocol" 2>/dev/null
     echo 1 > "$C/functions/hid.1/subclass" 2>/dev/null
     [ -L "$C/configs/b.1/hid.1" ] || ln -s "$C/functions/hid.1" "$C/configs/b.1/hid.1" 2>/dev/null
-    echo "$(date) configfs hid.1 (мышь) restored" >> "$LOG"
+    echo "$(date) configfs hid.1 (mouse) restored" >> "$LOG"
   fi
   return 0
 }
@@ -104,7 +104,7 @@ find_nh_chroot() {
   return 1
 }
 
-# v4.3: чрут получает hidg0 И hidg1
+# v4.3: the chroot gets hidg0 AND hidg1
 ensure_nethunter() {
   CHROOT=$(find_nh_chroot) || return 0
   [ -d "$CHROOT/dev" ] || return 0
@@ -154,7 +154,7 @@ probe_host() {
   timeout 2 sh -c 'printf "\000\000\000\000\000\000\000\000" > /dev/hidg0' 2>/dev/null
 }
 
-# Умное ожидание загрузки (макс 3 мин)
+# Smart boot wait (up to 3 min)
 n=0
 while [ "$n" -lt 90 ]; do
   fix_node 0
@@ -164,7 +164,7 @@ while [ "$n" -lt 90 ]; do
   n=$((n + 1))
 done
 
-# Даём HAL до 10с стабилизировать USB
+# Give the HAL up to 10s to stabilize USB
 s=0
 while [ "$s" -lt 5 ]; do
   sleep 2
@@ -180,7 +180,7 @@ while [ "$s" -lt 5 ]; do
   fi
 done
 
-# Вшитая пересборка (v4.3.1 — не зависит от rebind.sh)
+# Built-in rebuild (v4.3.1 — does not depend on rebind.sh)
 do_rebuild_inline() {
   E=/sys/class/android_usb/android0
   C=/config/usb_gadget/g1
@@ -213,17 +213,17 @@ do_rebuild_inline() {
   [ "$NEW" -gt 6903 ] && NEW=6860
   echo "$(printf '0x%x' "$NEW")" > "$C/idProduct" 2>/dev/null
   echo "$(date) inline-rebuild: PID $CURHEX -> $(cat $C/idProduct 2>/dev/null)" >> "$LOG"
-  # Samsung-шим: android0/functions переносит ОБА hid.* из linked_func в активный список
-  # (make_usb_func_link: одно слово "hid" активирует hid.0 И hid.1). Работает только при enable=0!
+  # Samsung shim: android0/functions moves BOTH hid.* from linked_func to the active list
+  # (make_usb_func_link: the single word "hid" activates hid.0 AND hid.1). Works only when enable=0!
   echo "hid,adb" > "$E/functions" 2>/dev/null
   sleep 1
   echo 10c00000.dwc3 > "$C/UDC" 2>/dev/null
   sleep 2
   echo 1 > "$E/enable" 2>/dev/null
   sleep 6
-  # квирк 4.4: hidg1 может появиться только после цикла unbind->bind
+  # 4.4 quirk: hidg1 may appear only after an unbind->bind cycle
   if [ ! -e "/sys/class/hidg/hidg1/dev" ]; then
-    echo "$(date) inline-rebuild: hidg1 нет, переподхват UDC" >> "$LOG"
+    echo "$(date) inline-rebuild: no hidg1, UDC re-pickup" >> "$LOG"
     echo 0 > "$E/enable" 2>/dev/null
     sleep 1
     echo "" > "$C/UDC" 2>/dev/null
@@ -235,7 +235,7 @@ do_rebuild_inline() {
   fi
 }
 
-# v4.4: дефолтный состав UsbDeviceManager = hid,adb — HAL при перетыкании кабеля не вернёт mtp/ptp
+# v4.4: default UsbDeviceManager composition = hid,adb — the HAL will not restore mtp/ptp on cable replug
 setprop persist.sys.usb.config "hid,adb" 2>/dev/null
 
 assert_usb() {
@@ -246,7 +246,7 @@ assert_usb() {
   if [ "$EN" = "1" ]; then
     case "$F" in
       *hid,hid*) return 1 ;;
-      *hid*) echo "$(date) assert: найден только ОДИН hid ($F) -> пересборка" >> "$LOG" ;;
+      *hid*) echo "$(date) assert: found only ONE hid ($F) -> rebuild" >> "$LOG" ;;
     esac
   fi
   ensure_hid_configfs
@@ -276,7 +276,7 @@ while true; do
     assert_usb && LAST_ASSERT=$NOW
   fi
 
-  # авто-восстановление: хост перестал читать клавиатуру (2 пробы подряд)
+  # auto-recovery: the host stopped reading the keyboard (2 probes in a row)
   ST=$(cat /sys/class/android_usb/android0/state 2>/dev/null)
   EN=$(cat /sys/class/android_usb/android0/enable 2>/dev/null)
   if [ "$ST" = "CONFIGURED" ] && [ "$EN" = "1" ] && [ -c /dev/hidg0 ]; then
@@ -284,9 +284,9 @@ while true; do
       PROBE_FAIL=0
     else
       PROBE_FAIL=$((PROBE_FAIL + 1))
-      echo "$(date) probe fail #$PROBE_FAIL (host не читает)" >> "$LOG"
+      echo "$(date) probe fail #$PROBE_FAIL (host not reading)" >> "$LOG"
       if [ "$PROBE_FAIL" -ge 2 ] && [ "$NOW" -gt 0 ] && [ $((NOW - LAST_REBIND)) -ge 120 ]; then
-        echo "$(date) AUTO-REBIND запущен" >> "$LOG"
+        echo "$(date) AUTO-REBIND started" >> "$LOG"
         do_rebuild_inline >> "$LOG" 2>&1
         fix_node 0
         fix_node 1

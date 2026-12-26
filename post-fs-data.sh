@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# s8hid post-fs-data v4.0 (CGM) — готовит configfs hid.0 (без захвата шлюза и без записи в hidg0)
+# s8hid post-fs-data v4.0 (CGM) — prepares configfs hid.0 (no gateway takeover, no writes to hidg0)
 LOG=/data/adb/s8hid.log
 
 trim_log() {
@@ -30,7 +30,7 @@ setup_hid() {
 
   mkdir -p "$C/configs/b.1" "$C/functions/hid.0" 2>/dev/null
 
-  # Атрибуты пишем только если hid.0 еще не прилинкован или не настроен
+  # Write attributes only if hid.0 is not yet linked or not configured
   CUR_LEN=$(cat "$C/functions/hid.0/report_length" 2>/dev/null)
   if [ ! -L "$C/configs/b.1/hid.0" ] || [ "$CUR_LEN" != "8" ]; then
     printf '\005\001\011\006\241\001\005\007\031\340\051\347\025\000\045\001\165\001\225\010\201\002\225\001\165\010\201\001\225\006\165\010\025\000\045\145\005\007\031\000\051\145\201\000\300' > "$C/functions/hid.0/report_desc" 2>/dev/null

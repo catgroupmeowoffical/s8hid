@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -397,7 +397,7 @@
 <div class="wrap">
 
   <div id="ksuBanner" class="ksu-banner">
-    Открой через KernelSU Manager
+    Open via KernelSU Manager
   </div>
 
   <!-- STATUS PANEL -->
@@ -414,11 +414,11 @@
       <div class="status-main">
         <span id="statusBadge" class="status-badge warn">
           <span class="pulse-dot">●</span>
-          <span id="statusText">СКАНИРОВАНИЕ...</span>
+          <span id="statusText">SCANNING...</span>
         </span>
         <div class="status-actions">
-          <button type="button" class="row-btn" onclick="pollStatus(true)">↻ Обновить</button>
-          <button type="button" class="row-btn amber" id="btnFix" onclick="runAutoFix()">🛠 Авто-фикс</button>
+          <button type="button" class="row-btn" onclick="pollStatus(true)">↻ Refresh</button>
+          <button type="button" class="row-btn amber" id="btnFix" onclick="runAutoFix()">🛠 Auto-fix</button>
         </div>
       </div>
       <div class="meta-grid">
@@ -434,18 +434,18 @@
   <!-- HERO -->
   <section class="hud-card">
     <button type="button" class="hero-btn" onclick="sendKey(3,41,this)">
-      🚨 ДИСПЕТЧЕР ЗАДАЧ <small>Ctrl+Shift+Esc (3,41)</small>
+      🚨 TASK MANAGER <small>Ctrl+Shift+Esc (3,41)</small>
     </button>
   </section>
 
   <!-- SYSTEM -->
   <section class="hud-card">
     <div class="sec-head">
-      <h2 class="sec-title">СИСТЕМА</h2>
+      <h2 class="sec-title">SYSTEM</h2>
       <span class="sec-sub">Windows / GUI</span>
     </div>
     <div class="grid-4">
-      <button type="button" onclick="sendKey(8,0,this)">Пуск<small>8,0</small></button>
+      <button type="button" onclick="sendKey(8,0,this)">Start<small>8,0</small></button>
       <button type="button" onclick="sendKey(8,7,this)">Win+D<small>8,7</small></button>
       <button type="button" onclick="sendKey(8,8,this)">Win+E<small>8,8</small></button>
       <button type="button" onclick="sendKey(8,21,this)">Win+R<small>8,21</small></button>
@@ -459,8 +459,8 @@
   <!-- CLIPBOARD / BUFFER -->
   <section class="hud-card">
     <div class="sec-head">
-      <h2 class="sec-title">БУФЕР И ДЕЙСТВИЯ</h2>
-      <span class="sec-sub">Ctrl + клавиша</span>
+      <h2 class="sec-title">CLIPBOARD & ACTIONS</h2>
+      <span class="sec-sub">Ctrl + key</span>
     </div>
     <div class="grid-4">
       <button type="button" onclick="sendKey(1,6,this)">Ctrl+C<small>1,6</small></button>
@@ -477,24 +477,24 @@
   <!-- TEXT TO PC -->
   <section class="hud-card">
     <div class="sec-head">
-      <h2 class="sec-title">ТЕКСТ НА ПК</h2>
+      <h2 class="sec-title">TEXT TO PC</h2>
       <span class="sec-sub" id="charCount">0 / 3000</span>
     </div>
-    <textarea id="txtInput" maxlength="3000" placeholder="Введи текст для печати на компьютере..." oninput="updateCount()"></textarea>
+    <textarea id="txtInput" maxlength="3000" placeholder="Type text to type on the computer..." oninput="updateCount()"></textarea>
     <div class="text-bar">
-      <div class="seg" role="group" aria-label="Раскладка">
+      <div class="seg" role="group" aria-label="Layout">
         <button type="button" id="langRU" class="active" onclick="setLayout('RU')">RU</button>
         <button type="button" id="langEN" onclick="setLayout('EN')">EN</button>
       </div>
       <div style="display:flex;gap:8px;flex:1;justify-content:flex-end;flex-wrap:wrap">
-        <button type="button" class="row-btn" onclick="clearText()">Очистить</button>
-        <button type="button" class="row-btn red" id="btnStop" style="display:none" onclick="stopText()">⏹ Стоп</button>
-        <button type="button" class="row-btn neon" id="btnSendText" onclick="sendText()">▶ ПЕРЕДАТЬ</button>
+        <button type="button" class="row-btn" onclick="clearText()">Clear</button>
+        <button type="button" class="row-btn red" id="btnStop" style="display:none" onclick="stopText()">⏹ Stop</button>
+        <button type="button" class="row-btn neon" id="btnSendText" onclick="sendText()">▶ SEND</button>
       </div>
     </div>
     <div class="hint-row">
-      <span>💡 Раскладку ПК меняй Alt+Shift</span>
-      <button type="button" class="row-btn amber" style="min-height:48px;padding:6px 12px" onclick="sendKey(6,0,this)">Alt+Shift на ПК</button>
+      <span>💡 Switch the PC layout with Alt+Shift</span>
+      <button type="button" class="row-btn amber" style="min-height:48px;padding:6px 12px" onclick="sendKey(6,0,this)">Alt+Shift on PC</button>
     </div>
     <div class="progress-bar" id="progBar"><div class="progress-fill" id="progFill"></div></div>
   </section>
@@ -502,8 +502,8 @@
   <!-- NAVIGATION & F1-F12 -->
   <section class="hud-card">
     <div class="sec-head">
-      <h2 class="sec-title">НАВИГАЦИЯ И F1–F12</h2>
-      <span class="sec-sub">Служебные клавиши</span>
+      <h2 class="sec-title">NAVIGATION & F1–F12</h2>
+      <span class="sec-sub">System keys</span>
     </div>
     <div class="grid-4">
       <button type="button" onclick="sendKey(0,41,this)">Esc<small>0,41</small></button>
@@ -546,26 +546,26 @@
   <!-- MOUSE (v4.3) -->
   <section class="hud-card">
     <div class="sec-head">
-      <h2 class="sec-title">МЫШЬ</h2>
-      <span class="sec-sub">/dev/hidg1 · тачпад</span>
+      <h2 class="sec-title">MOUSE</h2>
+      <span class="sec-sub">/dev/hidg1 · touchpad</span>
     </div>
-    <div id="mTouch" class="mouse-pad">ТАЧПАД: веди = движение · тап = ЛКМ · тап двумя = ПКМ · два пальца вверх/вниз = колесо</div>
+    <div id="mTouch" class="mouse-pad">TOUCHPAD: drag = move · tap = LMB · two-finger tap = RMB · two fingers up/down = wheel</div>
     <div class="mouse-btns">
-      <button type="button" class="neon" onclick="mouseClick(1)">ЛКМ</button>
-      <button type="button" onclick="mouseClick(1,true)">2×клик</button>
-      <button type="button" onclick="mouseWheel(1)">▲ колесо</button>
-      <button type="button" onclick="mouseWheel(-1)">▼ колесо</button>
-      <button type="button" class="red" onclick="mouseClick(2)">ПКМ</button>
+      <button type="button" class="neon" onclick="mouseClick(1)">LMB</button>
+      <button type="button" onclick="mouseClick(1,true)">2×click</button>
+      <button type="button" onclick="mouseWheel(1)">▲ wheel</button>
+      <button type="button" onclick="mouseWheel(-1)">▼ wheel</button>
+      <button type="button" class="red" onclick="mouseClick(2)">RMB</button>
     </div>
   </section>
 
   <!-- HUD LOG -->
   <section class="hud-card">
     <div class="sec-head">
-      <h2 class="sec-title">ТЕЛЕМЕТРИЯ / ЛОГ</h2>
-      <button type="button" class="row-btn" style="min-height:48px;padding:4px 12px" onclick="document.getElementById('hudLog').textContent=''">Очистить</button>
+      <h2 class="sec-title">TELEMETRY / LOG</h2>
+      <button type="button" class="row-btn" style="min-height:48px;padding:4px 12px" onclick="document.getElementById('hudLog').textContent=''">Clear</button>
     </div>
-    <pre id="hudLog" class="hud-log">Инициализация HUD v4.3 (клавиатура + мышь)...</pre>
+    <pre id="hudLog" class="hud-log">Initializing HUD v4.3 (keyboard + mouse)...</pre>
   </section>
 
 </div>
@@ -649,7 +649,7 @@
   function ksuExec(cmd, timeoutMs) {
     if (!hasKsu()) {
       document.getElementById('ksuBanner').style.display = 'block';
-      return Promise.resolve({ errno: -1, stdout: '', stderr: 'KernelSU API недоступен' });
+      return Promise.resolve({ errno: -1, stdout: '', stderr: 'KernelSU API unavailable' });
     }
     return new Promise(function(resolve) {
       const cbName = '_ksu_cb_' + (++_cbSeq) + '_' + Date.now();
@@ -711,7 +711,7 @@
     const r = await ksuExec(cmd, 5000);
     if (r.errno !== 0) {
       flashBtn(btn, true);
-      showToast('⚠ ПК не отвечает');
+      showToast('⚠ PC not responding');
       logHud('KEY (' + m + ',' + k + ') -> ERR errno=' + r.errno + ' ' + r.stderr.trim());
     } else {
       flashBtn(btn, false);
@@ -719,7 +719,7 @@
     }
   };
 
-  // ===== МЫШЬ (/dev/hidg1, v4.3) =====
+  // ===== MOUSE (/dev/hidg1, v4.3) =====
   const MOUSE_NODE = '/dev/hidg1';
   let _mx = 0, _my = 0, _mTimer = null, _mBusy = false;
 
@@ -746,7 +746,7 @@
       const cmd = 'timeout 2 sh -c \'printf "' + mouseReport(0, sx, sy, 0) + '" > ' + MOUSE_NODE + '\'';
       const r = await ksuExec(cmd, 3000);
       if (r.errno !== 0) {
-        logHud('MOUSE move -> ERR errno=' + r.errno + ' (хост не читает hidg1 — кабель в ПК?)');
+        logHud('MOUSE move -> ERR errno=' + r.errno + ' (host not reading hidg1 — cable plugged into the PC?)');
         dx = 0; dy = 0;
       }
     }
@@ -768,7 +768,7 @@
     const cmd = 'timeout 3 sh -c \'exec 4>' + MOUSE_NODE + ' || exit 1; printf "' + press + '" >&4 || exit 2; sleep 0.08; printf "\\000\\000\\000\\000" >&4 || exit 2\'';
     const r = await ksuExec(cmd, 4000);
     if (r.errno !== 0) {
-      showToast('⚠ Мышь не отвечает (кабель в ПК?)');
+      showToast('⚠ Mouse not responding (cable plugged into the PC?)');
       logHud('MOUSE click -> ERR errno=' + r.errno);
       return false;
     }
@@ -786,7 +786,7 @@
     const cmd = 'timeout 3 sh -c \'exec 4>' + MOUSE_NODE + ' || exit 1; printf "' + oct3(0) + '\\000\\000' + mouseOct(n) + '" >&4 || exit 2; sleep 0.06; printf "\\000\\000\\000\\000" >&4 || exit 2\'';
     const r = await ksuExec(cmd, 4000);
     if (r.errno !== 0) {
-      showToast('⚠ Мышь не отвечает');
+      showToast('⚠ Mouse not responding');
       logHud('MOUSE wheel -> ERR errno=' + r.errno);
     } else {
       logHud('MOUSE wheel ' + n + ' -> OK');
@@ -797,7 +797,7 @@
     const pad = document.getElementById('mTouch');
     if (!pad) return;
     let lx = null, ly = null;
-    let mode = 0;              // 0=idle, 1=один палец (движение/тап), 2=два пальца (колесо/тап-ПКМ)
+    let mode = 0;              // 0=idle, 1=one finger (move/tap), 2=two fingers (wheel/tap-RMB)
     let downT = 0, moved = 0, wheelMid = null, wheelAcc = 0, twoDownT = 0;
 
     pad.addEventListener('touchstart', function(e) {
@@ -818,7 +818,7 @@
     pad.addEventListener('touchmove', function(e) {
       e.preventDefault();
       if (mode === 2 && e.touches.length >= 2) {
-        // прокрутка двумя пальцами = колесо
+        // two-finger scroll = wheel
         const a = e.touches[0], b = e.touches[1];
         const midY = (a.clientY + b.clientY) / 2;
         if (wheelMid !== null) wheelAcc += (wheelMid - midY);
@@ -844,13 +844,13 @@
     pad.addEventListener('touchend', function(e) {
       if (mode === 2) {
         if (e.touches.length === 0) {
-          if (Date.now() - twoDownT < 300) window.mouseClick(2); // тап двумя = ПКМ
+          if (Date.now() - twoDownT < 300) window.mouseClick(2); // two-finger tap = RMB
           mode = 0; wheelMid = null; wheelAcc = 0;
         }
         return;
       }
       if (mode === 1 && e.touches.length === 0) {
-        if (Date.now() - downT < 250 && moved < 12) window.mouseClick(1); // тап = ЛКМ
+        if (Date.now() - downT < 250 && moved < 12) window.mouseClick(1); // tap = LMB
         lx = null; ly = null; mode = 0;
       }
     });
@@ -880,10 +880,11 @@
     EN_MAP[ch] = [2, EN_MAP[ch.toLowerCase()][1]];
   }
 
+  // JCUKEN layout data (unicode-escaped); keys resolve to the same characters at runtime
   const RU_BASE = {
-    'й':20,'ц':26,'у':8,'к':21,'е':23,'н':28,'г':24,'ш':12,'щ':18,'з':19,'х':47,'ъ':48,
-    'ф':4,'ы':22,'в':7,'а':9,'п':10,'р':11,'о':13,'л':14,'д':15,'ж':51,'э':52,
-    'я':29,'ч':27,'с':6,'м':25,'и':5,'т':17,'ь':16,'б':54,'ю':55,'ё':53
+    '\u0439':20,'\u0446':26,'\u0443':8,'\u043A':21,'\u0435':23,'\u043D':28,'\u0433':24,'\u0448':12,'\u0449':18,'\u0437':19,'\u0445':47,'\u044A':48,
+    '\u0444':4,'\u044B':22,'\u0432':7,'\u0430':9,'\u043F':10,'\u0440':11,'\u043E':13,'\u043B':14,'\u0434':15,'\u0436':51,'\u044D':52,
+    '\u044F':29,'\u0447':27,'\u0441':6,'\u043C':25,'\u0438':5,'\u0442':17,'\u044C':16,'\u0431':54,'\u044E':55,'\u0451':53
   };
   const RU_MAP = { '№': [2, 32] };
   Object.keys(RU_BASE).forEach(function(ch) {
@@ -901,7 +902,7 @@
     _layout = mode;
     document.getElementById('langRU').classList.toggle('active', mode === 'RU');
     document.getElementById('langEN').classList.toggle('active', mode === 'EN');
-    logHud('Раскладка ввода: ' + mode);
+    logHud('Input layout: ' + mode);
   };
 
   window.updateCount = function() {
@@ -916,14 +917,14 @@
 
   window.stopText = function() {
     _abortSend = true;
-    showToast('Остановка передачи...');
+    showToast('Stopping transmission...');
   };
 
   window.sendText = async function() {
     if (_sending) return;
     const raw = document.getElementById('txtInput').value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
     if (!raw) {
-      showToast('Введи текст для отправки');
+      showToast('Enter text to send');
       return;
     }
 
@@ -935,7 +936,7 @@
       else skipped++;
     }
     if (!keys.length) {
-      showToast('Нет поддерживаемых символов');
+      showToast('No supported characters');
       return;
     }
 
@@ -957,7 +958,7 @@
     try {
       for (let off = 0; off < keys.length; off += CHUNK) {
         if (_abortSend) {
-          logHud('TEXT: прервано пользователем (' + sent + '/' + keys.length + ')');
+          logHud('TEXT: interrupted by user (' + sent + '/' + keys.length + ')');
           break;
         }
         const slice = keys.slice(off, off + CHUNK);
@@ -970,16 +971,16 @@
         const r = await ksuExec(cmd, 12000);
         if (r.errno !== 0) {
           failed = true;
-          showToast('⚠ ПК не отвечает');
-          logHud('TEXT ERR на чанке ' + off + ' (errno=' + r.errno + ')');
+          showToast('⚠ PC not responding');
+          logHud('TEXT ERR at chunk ' + off + ' (errno=' + r.errno + ')');
           break;
         }
         sent += slice.length;
         progFill.style.width = Math.round((sent / keys.length) * 100) + '%';
       }
       if (!failed && !_abortSend) {
-        showToast('✓ Передано клавиш: ' + sent);
-        logHud('TEXT OK: ' + sent + ' кл. (' + _layout + ')' + (skipped ? ', пропущено: ' + skipped : ''));
+        showToast('✓ Keys sent: ' + sent);
+        logHud('TEXT OK: ' + sent + ' keys (' + _layout + ')' + (skipped ? ', skipped: ' + skipped : ''));
       }
     } finally {
       _sending = false;
@@ -993,12 +994,12 @@
   window.runAutoFix = async function() {
     const btn = document.getElementById('btnFix');
     btn.disabled = true;
-    logHud('Запуск action.sh (авто-фикс)...');
+    logHud('Running action.sh (auto-fix)...');
     try {
       const r = await ksuExec('sh ' + MODDIR + '/action.sh', 16000);
       const out = (r.stdout || r.stderr || '').trim();
       logHud('AUTO-FIX (errno=' + r.errno + '):\n' + out);
-      showToast(r.errno === 0 ? 'Авто-фикс выполнен' : 'Ошибка авто-фикса');
+      showToast(r.errno === 0 ? 'Auto-fix done' : 'Auto-fix error');
       await pollStatus(true);
     } finally {
       btn.disabled = false;
@@ -1026,13 +1027,13 @@
       const nhCm = nhParts[1] || 'NONE';
       const nhSm = nhParts[2] || 'NONE';
       if (nhPath === 'NONE') {
-        metaNh.textContent = '⚠ чрут не найден';
+        metaNh.textContent = '⚠ chroot not found';
         metaNh.style.color = 'var(--amber)';
       } else if (nhCm === 'NONE' || (nhSm !== 'NONE' && nhCm !== nhSm)) {
-        metaNh.textContent = '❌ узла в чруте нет';
+        metaNh.textContent = '❌ no node in chroot';
         metaNh.style.color = 'var(--red)';
       } else {
-        metaNh.textContent = '✅ чрут ok';
+        metaNh.textContent = '✅ chroot ok';
         metaNh.style.color = 'var(--neon)';
       }
       metaNh.title = nhPath + ' (' + nhCm + ' / ' + nhSm + ')';
@@ -1040,15 +1041,15 @@
 
     if (map.NODE === 'NO') {
       badge.className = 'status-badge warn';
-      stText.textContent = 'УЗЕЛ НЕ СОЗДАН';
+      stText.textContent = 'NODE NOT CREATED';
     } else if (map.PROBE === '0') {
       badge.className = 'status-badge ok';
-      stText.textContent = 'КАНАЛ АКТИВЕН';
+      stText.textContent = 'CHANNEL ACTIVE';
     } else if (map.PROBE === 'SKIP') {
-      // Во время печати сохраняем текущий бейдж, обновляя только телеметрию
+      // While typing keep the current badge and update telemetry only
     } else {
       badge.className = 'status-badge bad';
-      stText.textContent = 'НЕТ СВЯЗИ С ПК';
+      stText.textContent = 'NO PC CONNECTION';
     }
   }
 
@@ -1087,11 +1088,11 @@
       const r = await ksuExec(cmd, 4000);
       if (r.errno === -1 && !hasKsu()) {
         document.getElementById('statusBadge').className = 'status-badge bad';
-        document.getElementById('statusText').textContent = 'НЕТ СВЯЗИ С ПК';
+        document.getElementById('statusText').textContent = 'NO PC CONNECTION';
         return;
       }
       applyStatus(r.stdout || '');
-      if (manual) logHud('Статус обновлён');
+      if (manual) logHud('Status refreshed');
     } finally {
       _polling = false;
     }
@@ -1099,9 +1100,9 @@
 
   if (!hasKsu()) {
     document.getElementById('ksuBanner').style.display = 'block';
-    logHud('Ожидание среды KernelSU WebView...');
+    logHud('Waiting for the KernelSU WebView environment...');
   } else {
-    logHud('KernelSU WebUI API подключён');
+    logHud('KernelSU WebUI API connected');
     pollStatus(false);
     setInterval(function(){ pollStatus(false); }, 3000);
   }

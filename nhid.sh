@@ -1,16 +1,16 @@
 #!/system/bin/sh
 # s8hid nhid.sh v4.1 (CGM) — NetHunter HID helper (POSIX sh)
-# Работает как на стороне Android, так и внутри Kali-чрута.
+# Works both on the Android side and inside the Kali chroot.
 
 SYS_HIDG=/sys/class/hidg/hidg0/dev
 CR=$(printf '\r')
 
 usage() {
-  echo "Использование: $0 <команда>"
-  echo "  status             Проверить NetHunter-чрут и узел /dev/hidg0"
-  echo "  fix                Создать/обновить /dev/hidg0 внутри чрута"
-  echo "  duck <файл.ducky>  Выполнить DuckyScript через /dev/hidg0"
-  echo "  test               Демо Ctrl+Shift+Esc через чрут-узел"
+  echo "Usage: $0 <command>"
+  echo "  status             Check the NetHunter chroot and the /dev/hidg0 node"
+  echo "  fix                Create/update /dev/hidg0 inside the chroot"
+  echo "  duck <file.ducky>  Run a DuckyScript via /dev/hidg0"
+  echo "  test               Demo Ctrl+Shift+Esc via the chroot node"
   exit 1
 }
 
@@ -18,7 +18,7 @@ find_chroot() {
   for d in /data/local/nhsystem/*; do
     [ -d "$d" ] || continue
     B=$(basename "$d")
-    # v4.2: авто-расплющивание вложенной распаковки (kali-arm64/kali-arm64)
+    # v4.2: auto-flatten a nested extraction (kali-arm64/kali-arm64)
     if [ -d "$d/$B" ] && [ -f "$d/$B/etc/os-release" ] && [ ! -f "$d/etc/os-release" ]; then
       mv "$d/$B"/* "$d/" 2>/dev/null
       rmdir "$d/$B" 2>/dev/null
@@ -68,16 +68,16 @@ cmd_status() {
   echo "=== CGM NetHunter HID Status ==="
   CHROOT=$(find_chroot)
   if [ -z "$CHROOT" ]; then
-    echo "Чрут         : ❌ не найден (/data/local/nhsystem/*)"
+    echo "Chroot       : ❌ not found (/data/local/nhsystem/*)"
     if get_sys_dev; then
       echo "sysfs hidg0  : ✅ $SYS_DEV (hex $SYS_HEX)"
     else
-      echo "sysfs hidg0  : ❌ недоступен ($SYS_HIDG)"
+      echo "sysfs hidg0  : ❌ unavailable ($SYS_HIDG)"
     fi
     return 1
   fi
 
-  echo "Чрут         : ✅ найден ($CHROOT)"
+  echo "Chroot       : ✅ found ($CHROOT)"
   CDEV=$(chroot_dev_path "$CHROOT")
   CDIR=$(chroot_dev_dir "$CHROOT")
 
@@ -85,9 +85,9 @@ cmd_status() {
     DEV_ROOT=$(stat -c '%d' /dev 2>/dev/null)
     DEV_CHROOT=$(stat -c '%d' "$CDIR" 2>/dev/null)
     if [ -n "$DEV_ROOT" ] && [ "$DEV_ROOT" = "$DEV_CHROOT" ]; then
-      echo "dev-маунт    : bind-mount (/dev == $CDIR)"
+      echo "dev mount    : bind-mount (/dev == $CDIR)"
     else
-      echo "dev-маунт    : отдельный ($CDIR)"
+      echo "dev mount    : separate ($CDIR)"
     fi
   fi
 
@@ -96,27 +96,27 @@ cmd_status() {
     SYS_OK=1
     echo "sysfs hidg0  : ✅ $SYS_DEV (hex $SYS_HEX)"
   else
-    echo "sysfs hidg0  : ❌ недоступен ($SYS_HIDG)"
+    echo "sysfs hidg0  : ❌ unavailable ($SYS_HIDG)"
   fi
 
   if [ -c "$CDEV" ]; then
     CUR_HEX=$(stat -c '%t:%T' "$CDEV" 2>/dev/null)
-    echo "Узел в чруте : ✅ $CDEV (char, hex ${CUR_HEX:-?})"
+    echo "Chroot node  : ✅ $CDEV (char, hex ${CUR_HEX:-?})"
     if [ "$SYS_OK" = "1" ]; then
       if [ "$CUR_HEX" = "$SYS_HEX" ]; then
-        echo "Совпадение   : ✅ maj:min совпадает ($SYS_DEV)"
+        echo "Match        : ✅ maj:min matches ($SYS_DEV)"
         return 0
       else
-        echo "Совпадение   : ❌ maj:min НЕ совпадает (чрут=$CUR_HEX, sysfs=$SYS_HEX)"
+        echo "Match        : ❌ maj:min MISMATCH (chroot=$CUR_HEX, sysfs=$SYS_HEX)"
         return 1
       fi
     fi
     return 0
   elif [ -e "$CDEV" ]; then
-    echo "Узел в чруте : ❌ $CDEV существует, но не char-устройство"
+    echo "Chroot node  : ❌ $CDEV exists but is not a char device"
     return 1
   else
-    echo "Узел в чруте : ❌ $CDEV отсутствует"
+    echo "Chroot node  : ❌ $CDEV missing"
     return 1
   fi
 }
@@ -124,17 +124,17 @@ cmd_status() {
 cmd_fix() {
   CHROOT=$(find_chroot)
   if [ -z "$CHROOT" ]; then
-    echo "❌ NetHunter-чрут не найден"
+    echo "❌ NetHunter chroot not found"
     return 1
   fi
   CDIR=$(chroot_dev_dir "$CHROOT")
   CDEV=$(chroot_dev_path "$CHROOT")
   if [ ! -d "$CDIR" ]; then
-    echo "❌ Каталог $CDIR не найден"
+    echo "❌ Directory $CDIR not found"
     return 1
   fi
   if ! get_sys_dev; then
-    echo "❌ $SYS_HIDG недоступен — сначала подними USB HID (action.sh)"
+    echo "❌ $SYS_HIDG unavailable — bring up USB HID first (action.sh)"
     return 1
   fi
 
@@ -155,15 +155,15 @@ cmd_fix() {
     chmod 666 "$CDEV" 2>/dev/null
     CUR_HEX=$(stat -c '%t:%T' "$CDEV" 2>/dev/null)
     if [ -c "$CDEV" ] && [ "$CUR_HEX" = "$SYS_HEX" ]; then
-      echo "✅ Узел создан: $CDEV ($SYS_DEV)"
+      echo "✅ Node created: $CDEV ($SYS_DEV)"
       return 0
     else
-      echo "❌ Не удалось создать узел $CDEV"
+      echo "❌ Failed to create node $CDEV"
       return 1
     fi
   else
     chmod 666 "$CDEV" 2>/dev/null
-    echo "✅ Узел уже актуален: $CDEV ($SYS_DEV)"
+    echo "✅ Node already up to date: $CDEV ($SYS_DEV)"
     return 0
   fi
 }
@@ -171,26 +171,26 @@ cmd_fix() {
 cmd_test() {
   CHROOT=$(find_chroot)
   if [ -z "$CHROOT" ]; then
-    echo "❌ NetHunter-чрут не найден"
+    echo "❌ NetHunter chroot not found"
     return 1
   fi
   CDEV=$(chroot_dev_path "$CHROOT")
   if [ ! -c "$CDEV" ]; then
-    echo "❌ Узел $CDEV отсутствует (выполни: $0 fix)"
+    echo "❌ Node $CDEV missing (run: $0 fix)"
     return 1
   fi
   timeout 3 sh -c 'exec 3>"$1" || exit 1; printf "\003\000\051\000\000\000\000\000" >&3 || exit 2; sleep 0.12; printf "\000\000\000\000\000\000\000\000" >&3 || exit 2' _ "$CDEV" 2>/dev/null
   RC=$?
   if [ "$RC" = "0" ]; then
-    echo "✅ Демо Ctrl+Shift+Esc через $CDEV отправлено (ПК принял)"
+    echo "✅ Demo Ctrl+Shift+Esc via $CDEV sent (PC accepted)"
     return 0
   else
-    echo "❌ ПК не ответил через $CDEV (rc=$RC, проверь USB-кабель и state=CONFIGURED)"
+    echo "❌ PC did not respond via $CDEV (rc=$RC, check the USB cable and state=CONFIGURED)"
     return 1
   fi
 }
 
-# === DuckHunter мини-парсер ===
+# === DuckHunter mini-parser ===
 TOTAL_MS=0
 MAX_MS=60000
 LIMIT_HIT=0
@@ -329,11 +329,11 @@ trim_left() {
 cmd_duck() {
   FILE="$1"
   if [ -z "$FILE" ]; then
-    echo "❌ Укажи путь к .ducky файлу"
+    echo "❌ Specify the path to a .ducky file"
     return 1
   fi
   if [ ! -f "$FILE" ] || [ ! -r "$FILE" ]; then
-    echo "❌ Файл не найден или не читается: $FILE"
+    echo "❌ File not found or unreadable: $FILE"
     return 1
   fi
 
@@ -348,17 +348,17 @@ cmd_duck() {
     fi
   fi
   if [ -z "$HID_DEV" ]; then
-    echo "❌ /dev/hidg0 не найден"
+    echo "❌ /dev/hidg0 not found"
     return 1
   fi
 
   timeout 1 sh -c 'printf "\000\000\000\000\000\000\000\000" > "$1"' _ "$HID_DEV" 2>/dev/null || {
-    echo "❌ ПК не читает $HID_DEV (проверь кабель и состояние CONFIGURED)"
+    echo "❌ PC is not reading $HID_DEV (check the cable and the CONFIGURED state)"
     return 1
   }
 
   exec 3>"$HID_DEV" || {
-    echo "❌ Не удалось открыть $HID_DEV"
+    echo "❌ Failed to open $HID_DEV"
     return 1
   }
 
@@ -390,7 +390,7 @@ cmd_duck() {
         ;;
     esac
 
-    # Разделяем команду и аргумент
+    # Split the command and the argument
     CMD="${LINE%%[ 	]*}"
     if [ "$CMD" = "$LINE" ]; then
       ARG=""
@@ -533,7 +533,7 @@ cmd_duck() {
         fi
         ;;
       *)
-        echo "⚠ Неизвестная команда: $LINE" >&2
+        echo "⚠ Unknown command: $LINE" >&2
         ;;
     esac
 
@@ -546,9 +546,9 @@ cmd_duck() {
   exec 3>&-
 
   if [ "$LIMIT_HIT" = "1" ]; then
-    echo "⚠ Суммарный лимит 60с достигнут, выполнение остановлено (команд: $LINES_EXEC)"
+    echo "⚠ 60s total limit reached, execution stopped (commands: $LINES_EXEC)"
   else
-    echo "✅ Ducky-скрипт выполнен ($LINES_EXEC команд, ${TOTAL_MS} мс)"
+    echo "✅ Ducky script executed ($LINES_EXEC commands, ${TOTAL_MS} ms)"
   fi
   return 0
 }
