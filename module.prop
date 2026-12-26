@@ -1,0 +1,6 @@
+id=s8hid
+name=S8 HID Keyboard+Mouse (CGM)
+version=v4.4
+versionCode=45
+author=catgroupmeow
+description=Телефон = USB HID-клавиатура (/dev/hidg0) + USB HID-МЫШЬ (/dev/hidg1) для ПК + АВТО-восстановление (проб хоста каждые 10с, авто-rebind с ротацией PID против кэша Windows) + чистая пересборка USB «клавиатура+мышь+adb» + мышь в NetHunter-чруте + WebUI пульт. Управление мышью: mouse.sh move|click|wheel. Требует ядро v3.7.12+.

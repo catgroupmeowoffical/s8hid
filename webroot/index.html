@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CGM HID v4.3 // USB HUD + MOUSE</title>
+<style>
+  :root{
+    --bg:#03070b;
+    --panel:#071018;
+    --panel2:#0a1622;
+    --border:#133042;
+    --neon:#39ff14;
+    --neon-dim:rgba(57,255,20,.16);
+    --amber:#ffb300;
+    --amber-dim:rgba(255,179,0,.16);
+    --red:#ff3b30;
+    --red-dim:rgba(255,59,48,.16);
+    --text:#dff7e4;
+    --muted:#7ea093;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.35}
+  body{
+    padding:12px 12px 28px;
+    background-image:
+      radial-gradient(circle at 85% -10%,rgba(57,255,20,.10),transparent 45%),
+      radial-gradient(circle at 10% 105%,rgba(255,179,0,.08),transparent 45%);
+    min-height:100vh;
+  }
+  /* Scanlines HUD overlay */
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:9999;
+    background:repeating-linear-gradient(
+      to bottom,
+      rgba(0,0,0,0) 0px,
+      rgba(0,0,0,0) 2px,
+      rgba(0,0,0,.22) 3px,
+      rgba(0,0,0,.22) 4px
+    );
+    opacity:.45;
+  }
+  .wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:12px;position:relative;z-index:1}
+
+  /* Banner no-ksu */
+  .ksu-banner{
+    display:none;
+    background:linear-gradient(90deg,rgba(255,179,0,.22),rgba(255,59,48,.20));
+    border:1px solid var(--amber);
+    color:#ffe8a3;
+    padding:12px 14px;
+    border-radius:10px;
+    font-weight:700;
+    font-size:13px;
+    text-align:center;
+    letter-spacing:.4px;
+    box-shadow:0 0 18px rgba(255,179,0,.25);
+  }
+
+  /* HUD Header & Status */
+  .hud-card{
+    background:linear-gradient(180deg,rgba(10,22,34,.95),rgba(7,16,24,.96));
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:12px 14px;
+    position:relative;
+    overflow:hidden;
+    box-shadow:0 0 24px rgba(0,0,0,.6), inset 0 1px 0 rgba(57,255,20,.12);
+  }
+  .hud-card::before{
+    content:"";
+    position:absolute;
+    top:0;left:0;right:0;height:2px;
+    background:linear-gradient(90deg,transparent,var(--neon),var(--amber),transparent);
+    opacity:.75;
+  }
+  .hdr-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:8px}
+  .brand h1{
+    margin:0;
+    font-size:17px;
+    letter-spacing:1.4px;
+    color:var(--neon);
+    text-shadow:0 0 10px rgba(57,255,20,.45);
+  }
+  .ver-tag{
+    font-size:11px;
+    padding:2px 8px;
+    border-radius:4px;
+    border:1px solid rgba(255,179,0,.5);
+    color:var(--amber);
+    background:var(--amber-dim);
+    font-weight:700;
+  }
+
+  .status-box{
+    margin-top:10px;
+    background:#040a0f;
+    border:1px solid var(--border);
+    border-radius:9px;
+    padding:10px 12px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .status-main{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .status-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-size:14px;
+    font-weight:800;
+    letter-spacing:.7px;
+  }
+  .status-badge.ok{color:var(--neon);text-shadow:0 0 10px rgba(57,255,20,.5)}
+  .status-badge.warn{color:var(--amber);text-shadow:0 0 10px rgba(255,179,0,.45)}
+  .status-badge.bad{color:var(--red);text-shadow:0 0 10px rgba(255,59,48,.45)}
+  .pulse-dot{display:inline-block;animation:pulse 1.5s infinite ease-in-out}
+  @keyframes pulse{
+    0%,100%{opacity:1;transform:scale(1)}
+    50%{opacity:.45;transform:scale(.85)}
+  }
+  .meta-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+    gap:6px;
+    font-size:11px;
+  }
+  .meta-item{
+    background:rgba(13,48,66,.22);
+    border:1px solid rgba(19,48,66,.8);
+    border-radius:6px;
+    padding:5px 8px;
+    color:var(--muted);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .meta-item b{color:var(--text);font-weight:700}
+
+  .status-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+  /* Section titles */
+  .sec-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .sec-title{
+    margin:0;
+    font-size:12px;
+    font-weight:800;
+    letter-spacing:1.5px;
+    color:var(--amber);
+    text-transform:uppercase;
+  }
+  .sec-sub{font-size:11px;color:var(--muted)}
+
+  /* Buttons (>= 48px touch target) */
+  button{
+    cursor:pointer;
+    touch-action:manipulation;
+    font-family:inherit;
+    min-height:48px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    background:linear-gradient(180deg,#0c1b27,#07121b);
+    color:var(--text);
+    font-size:13px;
+    font-weight:700;
+    padding:8px 10px;
+    display:inline-flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    transition:transform .08s ease,border-color .15s ease,box-shadow .15s ease,background .15s ease;
+    user-select:none;
+  }
+  button:active{
+    transform:scale(.96);
+    border-color:var(--neon);
+    box-shadow:0 0 14px rgba(57,255,20,.35);
+  }
+  button.flash{
+    border-color:var(--neon);
+    box-shadow:0 0 16px rgba(57,255,20,.45), inset 0 0 10px rgba(57,255,20,.15);
+  }
+  button.flash-err{
+    border-color:var(--red);
+    box-shadow:0 0 16px rgba(255,59,48,.5);
+  }
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button small{font-size:10px;font-weight:400;color:var(--muted);letter-spacing:.2px}
+
+  button.row-btn{flex-direction:row;gap:6px;padding:8px 14px}
+  button.neon{
+    border-color:rgba(57,255,20,.55);
+    color:var(--neon);
+    background:linear-gradient(180deg,rgba(57,255,20,.16),rgba(57,255,20,.05));
+    box-shadow:0 0 14px rgba(57,255,20,.14);
+  }
+  button.amber{
+    border-color:rgba(255,179,0,.55);
+    color:var(--amber);
+    background:linear-gradient(180deg,rgba(255,179,0,.16),rgba(255,179,0,.05));
+  }
+  button.red{
+    border-color:rgba(255,59,48,.6);
+    color:#ff8a80;
+    background:linear-gradient(180deg,rgba(255,59,48,.2),rgba(255,59,48,.06));
+  }
+
+  /* Hero button */
+  .hero-btn{
+    width:100%;
+    min-height:58px;
+    flex-direction:row;
+    justify-content:center;
+    gap:10px;
+    font-size:15px;
+    letter-spacing:1.1px;
+    color:#03070b;
+    background:linear-gradient(90deg,var(--neon),#80ff66,var(--amber));
+    border:1px solid var(--neon);
+    box-shadow:0 0 22px rgba(57,255,20,.32);
+    animation:heroGlow 3s infinite ease-in-out;
+  }
+  .hero-btn small{color:#05210a;font-weight:700}
+  @keyframes heroGlow{
+    0%,100%{box-shadow:0 0 18px rgba(57,255,20,.28)}
+    50%{box-shadow:0 0 28px rgba(57,255,20,.48)}
+  }
+
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .grid-fn{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+  @media(max-width:520px){
+    .grid-4{grid-template-columns:repeat(2,1fr)}
+    .grid-fn{grid-template-columns:repeat(4,1fr)}
+  }
+
+  /* Arrows D-pad */
+  .arrows-row{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:8px;
+    margin-top:8px;
+  }
+  .arrows-row button{font-size:16px}
+
+  /* Text sender */
+  textarea{
+    width:100%;
+    min-height:96px;
+    resize:vertical;
+    background:#020508;
+    color:var(--neon);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px 12px;
+    font-family:inherit;
+    font-size:14px;
+    outline:none;
+    transition:border-color .15s,box-shadow .15s;
+  }
+  textarea:focus{
+    border-color:var(--neon);
+    box-shadow:0 0 0 2px rgba(57,255,20,.18);
+  }
+  textarea::placeholder{color:#3c584e}
+
+  .text-bar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-top:9px;
+  }
+  .seg{
+    display:inline-flex;
+    border:1px solid var(--border);
+    border-radius:8px;
+    overflow:hidden;
+    background:#040a0f;
+  }
+  .seg button{
+    border:none;
+    border-radius:0;
+    min-height:48px;
+    padding:0 14px;
+    background:transparent;
+    color:var(--muted);
+    flex-direction:row;
+  }
+  .seg button.active{
+    background:var(--neon-dim);
+    color:var(--neon);
+    box-shadow:inset 0 -2px 0 var(--neon);
+  }
+  .hint-row{
+    margin-top:8px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    flex-wrap:wrap;
+    font-size:11px;
+    color:var(--amber);
+  }
+  .progress-bar{
+    display:none;
+    margin-top:8px;
+    height:6px;
+    background:#040a0f;
+    border:1px solid var(--border);
+    border-radius:99px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--neon),var(--amber));
+    transition:width .15s linear;
+  }
+
+  /* Log & Inline Toast */
+  pre.hud-log{
+    margin:8px 0 0 0;
+    background:#020508;
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:8px 10px;
+    max-height:140px;
+    overflow:auto;
+    font-size:11px;
+    color:#9be7a8;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+  .hud-toast{
+    position:fixed;
+    left:50%;
+    bottom:16px;
+    transform:translateX(-50%) translateY(20px);
+    background:#08151f;
+    border:1px solid var(--amber);
+    color:var(--amber);
+    padding:10px 16px;
+    border-radius:8px;
+    font-size:12px;
+    font-weight:700;
+    box-shadow:0 0 20px rgba(0,0,0,.85);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .18s,transform .18s;
+    z-index:9998;
+    max-width:92vw;
+    text-align:center;
+  }
+  .hud-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* Mouse pad (v4.3) */
+  .mouse-pad{
+    height:220px;border:1px solid var(--border);border-radius:10px;
+    background:linear-gradient(180deg,rgba(57,255,20,.05),rgba(10,22,34,.6));
+    display:flex;align-items:center;justify-content:center;
+    color:var(--muted);font-size:12px;letter-spacing:1.5px;
+    touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;
+    position:relative;overflow:hidden;
+  }
+  .mouse-pad:active{border-color:var(--neon);color:var(--neon)}
+  .mouse-btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .mouse-btns button{
+    flex:1;min-width:88px;min-height:52px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-family:inherit;font-size:13px;font-weight:700;
+    padding:8px 6px;
+  }
+  .mouse-btns button.neon{border-color:var(--neon);color:var(--neon)}
+  .mouse-btns button.red{border-color:var(--red);color:var(--red)}
+  .mouse-btns button:active{filter:brightness(1.6)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="ksuBanner" class="ksu-banner">
+    Открой через KernelSU Manager
+  </div>
+
+  <!-- STATUS PANEL -->
+  <header class="hud-card">
+    <div class="hdr-top">
+      <div class="brand">
+        <h1>CGM // S8 USB HID</h1>
+        <span class="ver-tag">v4.1</span>
+      </div>
+      <span class="sec-sub">/dev/hidg0 · Exynos 8895</span>
+    </div>
+
+    <div class="status-box">
+      <div class="status-main">
+        <span id="statusBadge" class="status-badge warn">
+          <span class="pulse-dot">●</span>
+          <span id="statusText">СКАНИРОВАНИЕ...</span>
+        </span>
+        <div class="status-actions">
+          <button type="button" class="row-btn" onclick="pollStatus(true)">↻ Обновить</button>
+          <button type="button" class="row-btn amber" id="btnFix" onclick="runAutoFix()">🛠 Авто-фикс</button>
+        </div>
+      </div>
+      <div class="meta-grid">
+        <div class="meta-item">STATE: <b id="metaState">—</b></div>
+        <div class="meta-item">FUNC: <b id="metaFunc">—</b></div>
+        <div class="meta-item">DAEMON: <b id="metaPid">—</b></div>
+        <div class="meta-item">NODE: <b id="metaNode">—</b></div>
+        <div class="meta-item" style="grid-column:1/-1">NetHunter: <b id="metaNh">—</b></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hud-card">
+    <button type="button" class="hero-btn" onclick="sendKey(3,41,this)">
+      🚨 ДИСПЕТЧЕР ЗАДАЧ <small>Ctrl+Shift+Esc (3,41)</small>
+    </button>
+  </section>
+
+  <!-- SYSTEM -->
+  <section class="hud-card">
+    <div class="sec-head">
+      <h2 class="sec-title">СИСТЕМА</h2>
+      <span class="sec-sub">Windows / GUI</span>
+    </div>
+    <div class="grid-4">
+      <button type="button" onclick="sendKey(8,0,this)">Пуск<small>8,0</small></button>
+      <button type="button" onclick="sendKey(8,7,this)">Win+D<small>8,7</small></button>
+      <button type="button" onclick="sendKey(8,8,this)">Win+E<small>8,8</small></button>
+      <button type="button" onclick="sendKey(8,21,this)">Win+R<small>8,21</small></button>
+      <button type="button" onclick="sendKey(8,15,this)">Win+L<small>8,15</small></button>
+      <button type="button" onclick="sendKey(4,43,this)">Alt+Tab<small>4,43</small></button>
+      <button type="button" class="red" onclick="sendKey(5,76,this)">Ctrl+Alt+Del<small>5,76</small></button>
+      <button type="button" class="amber" onclick="sendKey(6,0,this)">Alt+Shift<small>6,0</small></button>
+    </div>
+  </section>
+
+  <!-- CLIPBOARD / BUFFER -->
+  <section class="hud-card">
+    <div class="sec-head">
+      <h2 class="sec-title">БУФЕР И ДЕЙСТВИЯ</h2>
+      <span class="sec-sub">Ctrl + клавиша</span>
+    </div>
+    <div class="grid-4">
+      <button type="button" onclick="sendKey(1,6,this)">Ctrl+C<small>1,6</small></button>
+      <button type="button" onclick="sendKey(1,27,this)">Ctrl+X<small>1,27</small></button>
+      <button type="button" onclick="sendKey(1,25,this)">Ctrl+V<small>1,25</small></button>
+      <button type="button" onclick="sendKey(1,29,this)">Ctrl+Z<small>1,29</small></button>
+      <button type="button" onclick="sendKey(1,4,this)">Ctrl+A<small>1,4</small></button>
+      <button type="button" onclick="sendKey(1,22,this)">Ctrl+S<small>1,22</small></button>
+      <button type="button" onclick="sendKey(1,19,this)">Ctrl+P<small>1,19</small></button>
+      <button type="button" onclick="sendKey(0,62,this)">F5<small>0,62</small></button>
+    </div>
+  </section>
+
+  <!-- TEXT TO PC -->
+  <section class="hud-card">
+    <div class="sec-head">
+      <h2 class="sec-title">ТЕКСТ НА ПК</h2>
+      <span class="sec-sub" id="charCount">0 / 3000</span>
+    </div>
+    <textarea id="txtInput" maxlength="3000" placeholder="Введи текст для печати на компьютере..." oninput="updateCount()"></textarea>
+    <div class="text-bar">
+      <div class="seg" role="group" aria-label="Раскладка">
+        <button type="button" id="langRU" class="active" onclick="setLayout('RU')">RU</button>
+        <button type="button" id="langEN" onclick="setLayout('EN')">EN</button>
+      </div>
+      <div style="display:flex;gap:8px;flex:1;justify-content:flex-end;flex-wrap:wrap">
+        <button type="button" class="row-btn" onclick="clearText()">Очистить</button>
+        <button type="button" class="row-btn red" id="btnStop" style="display:none" onclick="stopText()">⏹ Стоп</button>
+        <button type="button" class="row-btn neon" id="btnSendText" onclick="sendText()">▶ ПЕРЕДАТЬ</button>
+      </div>
+    </div>
+    <div class="hint-row">
+      <span>💡 Раскладку ПК меняй Alt+Shift</span>
+      <button type="button" class="row-btn amber" style="min-height:48px;padding:6px 12px" onclick="sendKey(6,0,this)">Alt+Shift на ПК</button>
+    </div>
+    <div class="progress-bar" id="progBar"><div class="progress-fill" id="progFill"></div></div>
+  </section>
+
+  <!-- NAVIGATION & F1-F12 -->
+  <section class="hud-card">
+    <div class="sec-head">
+      <h2 class="sec-title">НАВИГАЦИЯ И F1–F12</h2>
+      <span class="sec-sub">Служебные клавиши</span>
+    </div>
+    <div class="grid-4">
+      <button type="button" onclick="sendKey(0,41,this)">Esc<small>0,41</small></button>
+      <button type="button" onclick="sendKey(0,43,this)">Tab<small>0,43</small></button>
+      <button type="button" class="neon" onclick="sendKey(0,40,this)">Enter<small>0,40</small></button>
+      <button type="button" onclick="sendKey(0,42,this)">Backspace<small>0,42</small></button>
+      <button type="button" onclick="sendKey(0,57,this)">Caps<small>0,57</small></button>
+      <button type="button" onclick="sendKey(0,76,this)">Del<small>0,76</small></button>
+      <button type="button" onclick="sendKey(0,74,this)">Home<small>0,74</small></button>
+      <button type="button" onclick="sendKey(0,77,this)">End<small>0,77</small></button>
+      <button type="button" onclick="sendKey(0,75,this)">PgUp<small>0,75</small></button>
+      <button type="button" onclick="sendKey(0,78,this)">PgDn<small>0,78</small></button>
+      <button type="button" onclick="sendKey(0,44,this)">Space<small>0,44</small></button>
+      <button type="button" onclick="sendKey(0,70,this)">PrtSc<small>0,70</small></button>
+    </div>
+
+    <div class="arrows-row">
+      <button type="button" onclick="sendKey(0,80,this)">←<small>0,80</small></button>
+      <button type="button" onclick="sendKey(0,82,this)">↑<small>0,82</small></button>
+      <button type="button" onclick="sendKey(0,81,this)">↓<small>0,81</small></button>
+      <button type="button" onclick="sendKey(0,79,this)">→<small>0,79</small></button>
+    </div>
+
+    <div class="grid-fn" style="margin-top:8px">
+      <button type="button" onclick="sendKey(0,58,this)">F1<small>58</small></button>
+      <button type="button" onclick="sendKey(0,59,this)">F2<small>59</small></button>
+      <button type="button" onclick="sendKey(0,60,this)">F3<small>60</small></button>
+      <button type="button" onclick="sendKey(0,61,this)">F4<small>61</small></button>
+      <button type="button" onclick="sendKey(0,62,this)">F5<small>62</small></button>
+      <button type="button" onclick="sendKey(0,63,this)">F6<small>63</small></button>
+      <button type="button" onclick="sendKey(0,64,this)">F7<small>64</small></button>
+      <button type="button" onclick="sendKey(0,65,this)">F8<small>65</small></button>
+      <button type="button" onclick="sendKey(0,66,this)">F9<small>66</small></button>
+      <button type="button" onclick="sendKey(0,67,this)">F10<small>67</small></button>
+      <button type="button" onclick="sendKey(0,68,this)">F11<small>68</small></button>
+      <button type="button" onclick="sendKey(0,69,this)">F12<small>69</small></button>
+    </div>
+  </section>
+
+  <!-- MOUSE (v4.3) -->
+  <section class="hud-card">
+    <div class="sec-head">
+      <h2 class="sec-title">МЫШЬ</h2>
+      <span class="sec-sub">/dev/hidg1 · тачпад</span>
+    </div>
+    <div id="mTouch" class="mouse-pad">ТАЧПАД: веди = движение · тап = ЛКМ · тап двумя = ПКМ · два пальца вверх/вниз = колесо</div>
+    <div class="mouse-btns">
+      <button type="button" class="neon" onclick="mouseClick(1)">ЛКМ</button>
+      <button type="button" onclick="mouseClick(1,true)">2×клик</button>
+      <button type="button" onclick="mouseWheel(1)">▲ колесо</button>
+      <button type="button" onclick="mouseWheel(-1)">▼ колесо</button>
+      <button type="button" class="red" onclick="mouseClick(2)">ПКМ</button>
+    </div>
+  </section>
+
+  <!-- HUD LOG -->
+  <section class="hud-card">
+    <div class="sec-head">
+      <h2 class="sec-title">ТЕЛЕМЕТРИЯ / ЛОГ</h2>
+      <button type="button" class="row-btn" style="min-height:48px;padding:4px 12px" onclick="document.getElementById('hudLog').textContent=''">Очистить</button>
+    </div>
+    <pre id="hudLog" class="hud-log">Инициализация HUD v4.3 (клавиатура + мышь)...</pre>
+  </section>
+
+</div>
+
+<div id="hudToast" class="hud-toast"></div>
+
+<script>
+(function(){
+  const MODDIR = '/data/adb/modules/s8hid';
+  let _cbSeq = 0;
+  let _layout = 'RU';
+  let _polling = false;
+  let _sending = false;
+  let _abortSend = false;
+  let _toastTimer = null;
+
+  function hasKsu() {
+    return typeof window.ksu !== 'undefined' && typeof window.ksu.exec === 'function';
+  }
+
+  function showToast(msg) {
+    try {
+      if (typeof window.ksu !== 'undefined' && typeof window.ksu.toast === 'function') {
+        window.ksu.toast(msg);
+      }
+    } catch (_) {}
+    const el = document.getElementById('hudToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2400);
+  }
+
+  function logHud(msg) {
+    const el = document.getElementById('hudLog');
+    if (!el) return;
+    const d = new Date();
+    const ts = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+    const lines = (el.textContent ? el.textContent.split('\n') : []);
+    lines.unshift('[' + ts + '] ' + msg);
+    if (lines.length > 40) lines.length = 40;
+    el.textContent = lines.join('\n');
+  }
+
+  function normalizeKsuResult(args) {
+    // Variant A: 1 arg — JSON string '{"errno":..,"stdout":"..","stderr":".."}' or object
+    if (args.length === 1) {
+      const a = args[0];
+      if (typeof a === 'string') {
+        try {
+          const j = JSON.parse(a);
+          if (j && typeof j === 'object') {
+            return {
+              errno: Number(j.errno !== undefined ? j.errno : 0),
+              stdout: j.stdout != null ? String(j.stdout) : '',
+              stderr: j.stderr != null ? String(j.stderr) : ''
+            };
+          }
+        } catch (_) {
+          return { errno: 0, stdout: a, stderr: '' };
+        }
+      }
+      if (a && typeof a === 'object') {
+        return {
+          errno: Number(a.errno !== undefined ? a.errno : 0),
+          stdout: a.stdout != null ? String(a.stdout) : '',
+          stderr: a.stderr != null ? String(a.stderr) : ''
+        };
+      }
+    }
+    // Variant B: 3 args — (errno, stdout, stderr)
+    const e = args[0];
+    return {
+      errno: (typeof e === 'number') ? e : (e === undefined || e === null || e === '' ? 0 : Number(e)),
+      stdout: args[1] != null ? String(args[1]) : '',
+      stderr: args[2] != null ? String(args[2]) : ''
+    };
+  }
+
+  function ksuExec(cmd, timeoutMs) {
+    if (!hasKsu()) {
+      document.getElementById('ksuBanner').style.display = 'block';
+      return Promise.resolve({ errno: -1, stdout: '', stderr: 'KernelSU API недоступен' });
+    }
+    return new Promise(function(resolve) {
+      const cbName = '_ksu_cb_' + (++_cbSeq) + '_' + Date.now();
+      let settled = false;
+      const timer = setTimeout(function() {
+        if (settled) return;
+        settled = true;
+        try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+        resolve({ errno: 124, stdout: '', stderr: 'JS timeout' });
+      }, timeoutMs || 15000);
+
+      function finish(res) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+        resolve(res);
+      }
+
+      window[cbName] = function() {
+        finish(normalizeKsuResult(Array.prototype.slice.call(arguments)));
+      };
+
+      try {
+        const ret = window.ksu.exec(cmd, '{}', cbName);
+        if (ret && typeof ret.then === 'function') {
+          ret.then(function(r) {
+            finish(normalizeKsuResult([r]));
+          }, function(err) {
+            finish({ errno: -1, stdout: '', stderr: String(err || 'Promise rejected') });
+          });
+        }
+      } catch (ex) {
+        finish({ errno: -1, stdout: '', stderr: String(ex) });
+      }
+    });
+  }
+
+  function oct3(n) {
+    return '\\' + (n & 255).toString(8).padStart(3, '0');
+  }
+
+  function hidReportOctal(m, k) {
+    return oct3(m) + '\\000' + oct3(k) + '\\000\\000\\000\\000\\000';
+  }
+
+  function flashBtn(btn, isErr) {
+    if (!btn) return;
+    const cls = isErr ? 'flash-err' : 'flash';
+    btn.classList.remove('flash', 'flash-err');
+    void btn.offsetWidth;
+    btn.classList.add(cls);
+    setTimeout(function(){ btn.classList.remove(cls); }, 280);
+  }
+
+  window.sendKey = async function(m, k, btn) {
+    const rep = hidReportOctal(m, k);
+    const cmd = 'timeout 3 sh -c \'exec 3>/dev/hidg0 || exit 1; printf "' + rep + '" >&3 || exit 2; sleep 0.12; printf "\\000\\000\\000\\000\\000\\000\\000\\000" >&3 || exit 2\'';
+    const r = await ksuExec(cmd, 5000);
+    if (r.errno !== 0) {
+      flashBtn(btn, true);
+      showToast('⚠ ПК не отвечает');
+      logHud('KEY (' + m + ',' + k + ') -> ERR errno=' + r.errno + ' ' + r.stderr.trim());
+    } else {
+      flashBtn(btn, false);
+      logHud('KEY (' + m + ',' + k + ') -> OK');
+    }
+  };
+
+  // ===== МЫШЬ (/dev/hidg1, v4.3) =====
+  const MOUSE_NODE = '/dev/hidg1';
+  let _mx = 0, _my = 0, _mTimer = null, _mBusy = false;
+
+  function mouseOct(v) {
+    v = Math.max(-127, Math.min(127, v | 0));
+    const b = (v + 256) % 256;
+    return '\\' + b.toString(8).padStart(3, '0');
+  }
+
+  function mouseReport(bx, dx, dy, wl) {
+    return oct3(bx) + mouseOct(dx) + mouseOct(dy) + mouseOct(wl);
+  }
+
+  async function mouseFlush() {
+    if (_mBusy) return;
+    let dx = _mx, dy = _my;
+    if (dx === 0 && dy === 0) return;
+    _mx = 0; _my = 0;
+    _mBusy = true;
+    while (dx !== 0 || dy !== 0) {
+      const sx = Math.max(-120, Math.min(120, dx));
+      const sy = Math.max(-120, Math.min(120, dy));
+      dx -= sx; dy -= sy;
+      const cmd = 'timeout 2 sh -c \'printf "' + mouseReport(0, sx, sy, 0) + '" > ' + MOUSE_NODE + '\'';
+      const r = await ksuExec(cmd, 3000);
+      if (r.errno !== 0) {
+        logHud('MOUSE move -> ERR errno=' + r.errno + ' (хост не читает hidg1 — кабель в ПК?)');
+        dx = 0; dy = 0;
+      }
+    }
+    _mBusy = false;
+  }
+
+  function mouseQueue(dx, dy) {
+    _mx += dx; _my += dy;
+    if (!_mTimer) {
+      _mTimer = setInterval(function() {
+        if (_mx === 0 && _my === 0 && !_mBusy) { clearInterval(_mTimer); _mTimer = null; return; }
+        mouseFlush();
+      }, 60);
+    }
+  }
+
+  async function mouseClickOnce(byte) {
+    const press = oct3(byte) + '\\000\\000\\000';
+    const cmd = 'timeout 3 sh -c \'exec 4>' + MOUSE_NODE + ' || exit 1; printf "' + press + '" >&4 || exit 2; sleep 0.08; printf "\\000\\000\\000\\000" >&4 || exit 2\'';
+    const r = await ksuExec(cmd, 4000);
+    if (r.errno !== 0) {
+      showToast('⚠ Мышь не отвечает (кабель в ПК?)');
+      logHud('MOUSE click -> ERR errno=' + r.errno);
+      return false;
+    }
+    logHud('MOUSE click -> OK');
+    return true;
+  }
+
+  window.mouseClick = async function(btn, dbl) {
+    const byte = (btn === 2) ? 2 : ((btn === 4) ? 4 : 1);
+    const ok = await mouseClickOnce(byte);
+    if (ok && dbl) { setTimeout(function() { mouseClickOnce(byte); }, 130); }
+  };
+
+  window.mouseWheel = async function(n) {
+    const cmd = 'timeout 3 sh -c \'exec 4>' + MOUSE_NODE + ' || exit 1; printf "' + oct3(0) + '\\000\\000' + mouseOct(n) + '" >&4 || exit 2; sleep 0.06; printf "\\000\\000\\000\\000" >&4 || exit 2\'';
+    const r = await ksuExec(cmd, 4000);
+    if (r.errno !== 0) {
+      showToast('⚠ Мышь не отвечает');
+      logHud('MOUSE wheel -> ERR errno=' + r.errno);
+    } else {
+      logHud('MOUSE wheel ' + n + ' -> OK');
+    }
+  };
+
+  (function() {
+    const pad = document.getElementById('mTouch');
+    if (!pad) return;
+    let lx = null, ly = null;
+    let mode = 0;              // 0=idle, 1=один палец (движение/тап), 2=два пальца (колесо/тап-ПКМ)
+    let downT = 0, moved = 0, wheelMid = null, wheelAcc = 0, twoDownT = 0;
+
+    pad.addEventListener('touchstart', function(e) {
+      e.preventDefault();
+      if (e.touches.length === 1 && mode === 0) {
+        mode = 1;
+        const t = e.touches[0];
+        lx = t.clientX; ly = t.clientY;
+        downT = Date.now(); moved = 0;
+      } else if (e.touches.length >= 2) {
+        mode = 2;
+        twoDownT = Date.now();
+        wheelMid = null; wheelAcc = 0;
+        lx = null; ly = null;
+      }
+    }, { passive: false });
+
+    pad.addEventListener('touchmove', function(e) {
+      e.preventDefault();
+      if (mode === 2 && e.touches.length >= 2) {
+        // прокрутка двумя пальцами = колесо
+        const a = e.touches[0], b = e.touches[1];
+        const midY = (a.clientY + b.clientY) / 2;
+        if (wheelMid !== null) wheelAcc += (wheelMid - midY);
+        wheelMid = midY;
+        if (Math.abs(wheelAcc) >= 25) {
+          window.mouseWheel(wheelAcc > 0 ? 1 : -1);
+          wheelAcc = 0;
+          moved = 999;
+        }
+        return;
+      }
+      if (mode === 1 && e.touches.length === 1) {
+        const t = e.touches[0];
+        if (lx !== null && ly !== null) {
+          const dx = t.clientX - lx, dy = t.clientY - ly;
+          moved += Math.abs(dx) + Math.abs(dy);
+          mouseQueue(dx, dy);
+        }
+        lx = t.clientX; ly = t.clientY;
+      }
+    }, { passive: false });
+
+    pad.addEventListener('touchend', function(e) {
+      if (mode === 2) {
+        if (e.touches.length === 0) {
+          if (Date.now() - twoDownT < 300) window.mouseClick(2); // тап двумя = ПКМ
+          mode = 0; wheelMid = null; wheelAcc = 0;
+        }
+        return;
+      }
+      if (mode === 1 && e.touches.length === 0) {
+        if (Date.now() - downT < 250 && moved < 12) window.mouseClick(1); // тап = ЛКМ
+        lx = null; ly = null; mode = 0;
+      }
+    });
+
+    pad.addEventListener('touchcancel', function() {
+      lx = null; ly = null; mode = 0; wheelMid = null; wheelAcc = 0;
+    });
+  })();
+
+  // EN + RU maps
+  const EN_MAP = {
+    a:[0,4],b:[0,5],c:[0,6],d:[0,7],e:[0,8],f:[0,9],g:[0,10],h:[0,11],i:[0,12],j:[0,13],
+    k:[0,14],l:[0,15],m:[0,16],n:[0,17],o:[0,18],p:[0,19],q:[0,20],r:[0,21],s:[0,22],t:[0,23],
+    u:[0,24],v:[0,25],w:[0,26],x:[0,27],y:[0,28],z:[0,29],
+    '1':[0,30],'2':[0,31],'3':[0,32],'4':[0,33],'5':[0,34],
+    '6':[0,35],'7':[0,36],'8':[0,37],'9':[0,38],'0':[0,39],
+    '\n':[0,40],'\t':[0,43],' ':[0,44],
+    '-':[0,45],'=':[0,46],'[':[0,47],']':[0,48],'\\':[0,49],
+    ';':[0,51],"'":[0,52],'`':[0,53],',':[0,54],'.':[0,55],'/':[0,56],
+    '!':[2,30],'@':[2,31],'#':[2,32],'$':[2,33],'%':[2,34],
+    '^':[2,35],'&':[2,36],'*':[2,37],'(':[2,38],')':[2,39],
+    '_':[2,45],'+':[2,46],'{':[2,47],'}':[2,48],'|':[2,49],
+    ':':[2,51],'"':[2,52],'~':[2,53],'<':[2,54],'>':[2,55],'?':[2,56]
+  };
+  for (let code = 65; code <= 90; code++) {
+    const ch = String.fromCharCode(code);
+    EN_MAP[ch] = [2, EN_MAP[ch.toLowerCase()][1]];
+  }
+
+  const RU_BASE = {
+    'й':20,'ц':26,'у':8,'к':21,'е':23,'н':28,'г':24,'ш':12,'щ':18,'з':19,'х':47,'ъ':48,
+    'ф':4,'ы':22,'в':7,'а':9,'п':10,'р':11,'о':13,'л':14,'д':15,'ж':51,'э':52,
+    'я':29,'ч':27,'с':6,'м':25,'и':5,'т':17,'ь':16,'б':54,'ю':55,'ё':53
+  };
+  const RU_MAP = { '№': [2, 32] };
+  Object.keys(RU_BASE).forEach(function(ch) {
+    RU_MAP[ch] = [0, RU_BASE[ch]];
+    RU_MAP[ch.toUpperCase()] = [2, RU_BASE[ch]];
+  });
+
+  function mapChar(ch) {
+    if (_layout === 'RU' && RU_MAP[ch]) return RU_MAP[ch];
+    if (EN_MAP[ch]) return EN_MAP[ch];
+    return null;
+  }
+
+  window.setLayout = function(mode) {
+    _layout = mode;
+    document.getElementById('langRU').classList.toggle('active', mode === 'RU');
+    document.getElementById('langEN').classList.toggle('active', mode === 'EN');
+    logHud('Раскладка ввода: ' + mode);
+  };
+
+  window.updateCount = function() {
+    const v = document.getElementById('txtInput').value;
+    document.getElementById('charCount').textContent = v.length + ' / 3000';
+  };
+
+  window.clearText = function() {
+    document.getElementById('txtInput').value = '';
+    updateCount();
+  };
+
+  window.stopText = function() {
+    _abortSend = true;
+    showToast('Остановка передачи...');
+  };
+
+  window.sendText = async function() {
+    if (_sending) return;
+    const raw = document.getElementById('txtInput').value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    if (!raw) {
+      showToast('Введи текст для отправки');
+      return;
+    }
+
+    const keys = [];
+    let skipped = 0;
+    for (let i = 0; i < raw.length; i++) {
+      const pair = mapChar(raw[i]);
+      if (pair) keys.push(pair);
+      else skipped++;
+    }
+    if (!keys.length) {
+      showToast('Нет поддерживаемых символов');
+      return;
+    }
+
+    _sending = true;
+    _abortSend = false;
+    const btnSend = document.getElementById('btnSendText');
+    const btnStop = document.getElementById('btnStop');
+    const progBar = document.getElementById('progBar');
+    const progFill = document.getElementById('progFill');
+    btnSend.disabled = true;
+    btnStop.style.display = 'inline-flex';
+    progBar.style.display = 'block';
+    progFill.style.width = '0%';
+
+    const CHUNK = 40;
+    let sent = 0;
+    let failed = false;
+
+    try {
+      for (let off = 0; off < keys.length; off += CHUNK) {
+        if (_abortSend) {
+          logHud('TEXT: прервано пользователем (' + sent + '/' + keys.length + ')');
+          break;
+        }
+        const slice = keys.slice(off, off + CHUNK);
+        let body = 'exec 3>/dev/hidg0 || exit 1; ';
+        for (let j = 0; j < slice.length; j++) {
+          const rep = hidReportOctal(slice[j][0], slice[j][1]);
+          body += 'printf "' + rep + '" >&3 || exit 2; sleep 0.04; printf "\\000\\000\\000\\000\\000\\000\\000\\000" >&3 || exit 2; sleep 0.02; ';
+        }
+        const cmd = 'timeout 10 sh -c \'' + body + '\'';
+        const r = await ksuExec(cmd, 12000);
+        if (r.errno !== 0) {
+          failed = true;
+          showToast('⚠ ПК не отвечает');
+          logHud('TEXT ERR на чанке ' + off + ' (errno=' + r.errno + ')');
+          break;
+        }
+        sent += slice.length;
+        progFill.style.width = Math.round((sent / keys.length) * 100) + '%';
+      }
+      if (!failed && !_abortSend) {
+        showToast('✓ Передано клавиш: ' + sent);
+        logHud('TEXT OK: ' + sent + ' кл. (' + _layout + ')' + (skipped ? ', пропущено: ' + skipped : ''));
+      }
+    } finally {
+      _sending = false;
+      _abortSend = false;
+      btnSend.disabled = false;
+      btnStop.style.display = 'none';
+      setTimeout(function(){ progBar.style.display = 'none'; }, 800);
+    }
+  };
+
+  window.runAutoFix = async function() {
+    const btn = document.getElementById('btnFix');
+    btn.disabled = true;
+    logHud('Запуск action.sh (авто-фикс)...');
+    try {
+      const r = await ksuExec('sh ' + MODDIR + '/action.sh', 16000);
+      const out = (r.stdout || r.stderr || '').trim();
+      logHud('AUTO-FIX (errno=' + r.errno + '):\n' + out);
+      showToast(r.errno === 0 ? 'Авто-фикс выполнен' : 'Ошибка авто-фикса');
+      await pollStatus(true);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  function applyStatus(out) {
+    const map = {};
+    out.split('\n').forEach(function(line) {
+      const idx = line.indexOf('=');
+      if (idx > 0) map[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+    });
+
+    const badge = document.getElementById('statusBadge');
+    const stText = document.getElementById('statusText');
+    document.getElementById('metaState').textContent = map.STATE || '—';
+    document.getElementById('metaFunc').textContent = map.FN || '—';
+    document.getElementById('metaPid').textContent = map.PID || '—';
+    document.getElementById('metaNode').textContent = map.NODEINFO || '—';
+
+    const metaNh = document.getElementById('metaNh');
+    if (metaNh) {
+      const nhParts = (map.NH || 'NONE|NONE|NONE').split('|');
+      const nhPath = nhParts[0] || 'NONE';
+      const nhCm = nhParts[1] || 'NONE';
+      const nhSm = nhParts[2] || 'NONE';
+      if (nhPath === 'NONE') {
+        metaNh.textContent = '⚠ чрут не найден';
+        metaNh.style.color = 'var(--amber)';
+      } else if (nhCm === 'NONE' || (nhSm !== 'NONE' && nhCm !== nhSm)) {
+        metaNh.textContent = '❌ узла в чруте нет';
+        metaNh.style.color = 'var(--red)';
+      } else {
+        metaNh.textContent = '✅ чрут ok';
+        metaNh.style.color = 'var(--neon)';
+      }
+      metaNh.title = nhPath + ' (' + nhCm + ' / ' + nhSm + ')';
+    }
+
+    if (map.NODE === 'NO') {
+      badge.className = 'status-badge warn';
+      stText.textContent = 'УЗЕЛ НЕ СОЗДАН';
+    } else if (map.PROBE === '0') {
+      badge.className = 'status-badge ok';
+      stText.textContent = 'КАНАЛ АКТИВЕН';
+    } else if (map.PROBE === 'SKIP') {
+      // Во время печати сохраняем текущий бейдж, обновляя только телеметрию
+    } else {
+      badge.className = 'status-badge bad';
+      stText.textContent = 'НЕТ СВЯЗИ С ПК';
+    }
+  }
+
+  window.pollStatus = async function(manual) {
+    if (_polling) return;
+    _polling = true;
+    try {
+      const doProbe = (!_sending) ? '1' : '0';
+      const cmd =
+        'E=/sys/class/android_usb/android0; ' +
+        'ST=$(cat $E/state 2>/dev/null); ' +
+        'FN=$(cat $E/functions 2>/dev/null); ' +
+        'PID=$(cat /data/adb/s8svc.lock/pid 2>/dev/null); ' +
+        'AL=0; [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null && AL=1; ' +
+        'if [ ! -c /dev/hidg0 ]; then ' +
+        '  echo "NODE=NO"; echo "PROBE=NO"; echo "NODEINFO=MISSING"; ' +
+        'else ' +
+        '  echo "NODE=YES"; ' +
+        '  NI=$(stat -c "%t:%T" /dev/hidg0 2>/dev/null); ' +
+        '  echo "NODEINFO=ok($NI)"; ' +
+        '  if [ "' + doProbe + '" = "1" ]; then ' +
+        '    timeout 1 sh -c \'printf "\\000\\000\\000\\000\\000\\000\\000\\000" > /dev/hidg0\' 2>/dev/null; ' +
+        '    echo "PROBE=$?"; ' +
+        '  else ' +
+        '    echo "PROBE=SKIP"; ' +
+        '  fi; ' +
+        'fi; ' +
+        'echo "STATE=${ST:-NONE}"; ' +
+        'echo "FN=${FN:-NONE}"; ' +
+        'if [ -n "$PID" ]; then echo "PID=$PID($( [ "$AL" = 1 ] && echo ON || echo OFF ))"; else echo "PID=NONE"; fi; ' +
+        'NH_P=""; for d in /data/local/nhsystem/*; do [ -d "$d" ] || continue; if [ -f "$d/etc/debian_version" ] || [ -f "$d/etc/os-release" ]; then NH_P="$d"; break; fi; done; ' +
+        'SM=$(cat /sys/class/hidg/hidg0/dev 2>/dev/null); SH="NONE"; case "$SM" in *:*) SH=$(printf "%x:%x" "${SM%%:*}" "${SM##*:}" 2>/dev/null) ;; esac; ' +
+        'CM="NONE"; [ -n "$NH_P" ] && [ -c "$NH_P/dev/hidg0" ] && CM=$(stat -c "%t:%T" "$NH_P/dev/hidg0" 2>/dev/null); ' +
+        'echo "NH=${NH_P:-NONE}|${CM:-NONE}|${SH:-NONE}"';
+
+      const r = await ksuExec(cmd, 4000);
+      if (r.errno === -1 && !hasKsu()) {
+        document.getElementById('statusBadge').className = 'status-badge bad';
+        document.getElementById('statusText').textContent = 'НЕТ СВЯЗИ С ПК';
+        return;
+      }
+      applyStatus(r.stdout || '');
+      if (manual) logHud('Статус обновлён');
+    } finally {
+      _polling = false;
+    }
+  };
+
+  if (!hasKsu()) {
+    document.getElementById('ksuBanner').style.display = 'block';
+    logHud('Ожидание среды KernelSU WebView...');
+  } else {
+    logHud('KernelSU WebUI API подключён');
+    pollStatus(false);
+    setInterval(function(){ pollStatus(false); }, 3000);
+  }
+})();
+</script>
+</body>
+</html>
